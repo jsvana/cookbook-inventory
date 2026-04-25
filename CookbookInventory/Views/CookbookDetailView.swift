@@ -58,6 +58,7 @@ struct CookbookDetailView: View {
                     modelContext.delete(cookbook)
                     dismiss()
                 }
+                .foregroundStyle(Color("AppMagenta"))
             }
         }
         .navigationTitle("Edit Cookbook")

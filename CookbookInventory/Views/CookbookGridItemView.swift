@@ -14,12 +14,12 @@ struct CookbookGridItemView: View {
                     .clipped()
             } else {
                 Rectangle()
-                    .fill(Color.secondary.opacity(0.15))
+                    .fill(Color("AppBlush"))
                     .frame(height: 140)
                     .overlay {
                         Image(systemName: "book.closed")
                             .font(.largeTitle)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color("AppSteelBlue"))
                     }
             }
 

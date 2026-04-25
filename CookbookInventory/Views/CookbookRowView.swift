@@ -14,11 +14,11 @@ struct CookbookRowView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6))
             } else {
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.secondary.opacity(0.2))
+                    .fill(Color("AppBlush"))
                     .frame(width: 60, height: 80)
                     .overlay {
                         Image(systemName: "book.closed")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color("AppSteelBlue"))
                     }
             }
 
@@ -51,8 +51,8 @@ struct CookbookRowView: View {
                         .font(.caption)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
-                        .background(Color.green.opacity(0.15))
-                        .foregroundStyle(.green)
+                        .background(Color("AppBlush"))
+                        .foregroundStyle(Color("AppTeal"))
                         .clipShape(Capsule())
                 }
             }

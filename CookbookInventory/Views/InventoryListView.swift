@@ -95,8 +95,8 @@ struct InventoryListView: View {
                 .font(.subheadline)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
-                .background(isSelected ? Color.accentColor : Color(.systemGray5))
-                .foregroundStyle(isSelected ? .white : .primary)
+                .background(isSelected ? Color("AppTeal") : Color("AppBlush"))
+                .foregroundStyle(isSelected ? .white : Color("AppTeal"))
                 .clipShape(Capsule())
         }
     }

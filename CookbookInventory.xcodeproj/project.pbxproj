@@ -16,6 +16,7 @@
 		99C017B45D26EDC3FC629CE4 /* OpenLibraryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFFC4E212B0EF132AB1715D /* OpenLibraryServiceTests.swift */; };
 		A959AC6BC92A29D3E571CF02 /* InventoryListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F4168B76BDA172DFC9338E /* InventoryListView.swift */; };
 		B374417D289CC56202316D62 /* Cookbook.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C590E55CAD77E552616C27 /* Cookbook.swift */; };
+		BB4C26C1CF5D1824FD75F84F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDE6FA10745478B047D7B59B /* Assets.xcassets */; };
 		D081C4FEBC164C0E91DE9413 /* CookbookDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B34D5BC6901F13C8D7CD6C /* CookbookDetailView.swift */; };
 		DE5A2D951B3500BC877A086F /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FBE81E95591CCFA85D72EF1 /* ScannerView.swift */; };
 		EA12A0DD71B79BBD8CE047A8 /* ImageUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13CD42498E4FDB44AAA587A5 /* ImageUtils.swift */; };
@@ -46,6 +47,7 @@
 		B9D49BB3BFC018F49A29492F /* CookbookInventoryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookbookInventoryApp.swift; sourceTree = "<group>"; };
 		BDFFC4E212B0EF132AB1715D /* OpenLibraryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenLibraryServiceTests.swift; sourceTree = "<group>"; };
 		FAB7266F847BDCF7D5BA7B95 /* CookbookInventoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookbookInventoryTests.swift; sourceTree = "<group>"; };
+		FDE6FA10745478B047D7B59B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -54,6 +56,7 @@
 			children = (
 				B9D49BB3BFC018F49A29492F /* CookbookInventoryApp.swift */,
 				FE45E86C100521F63D57AF71 /* Models */,
+				85F851075E2BF52F6F0F5F1B /* Resources */,
 				CF983B2421F46BE1B6FD0A52 /* Services */,
 				E4B0697D9B6F655988975502 /* Utilities */,
 				B9D6F6817B858F0C281F0E19 /* Views */,
@@ -68,6 +71,14 @@
 				BDFFC4E212B0EF132AB1715D /* OpenLibraryServiceTests.swift */,
 			);
 			path = CookbookInventoryTests;
+			sourceTree = "<group>";
+		};
+		85F851075E2BF52F6F0F5F1B /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				FDE6FA10745478B047D7B59B /* Assets.xcassets */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		B9D6F6817B858F0C281F0E19 /* Views */ = {
@@ -151,6 +162,7 @@
 			buildConfigurationList = 8D9220380F944483A3C8DB28 /* Build configuration list for PBXNativeTarget "CookbookInventory" */;
 			buildPhases = (
 				5353277F2667A9EF4DA6D64A /* Sources */,
+				AC0EE0253E62804267A363C6 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -196,6 +208,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AC0EE0253E62804267A363C6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB4C26C1CF5D1824FD75F84F /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		5353277F2667A9EF4DA6D64A /* Sources */ = {
