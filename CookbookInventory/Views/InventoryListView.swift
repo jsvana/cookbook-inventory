@@ -66,7 +66,7 @@ struct InventoryListView: View {
                 .padding(24)
             }
             .sheet(isPresented: $showScanner) {
-                Text("Scanner placeholder")
+                ScannerSheetView()
             }
         }
     }
