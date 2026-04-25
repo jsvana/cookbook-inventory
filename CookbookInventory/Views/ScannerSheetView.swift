@@ -297,17 +297,8 @@ struct ScannerSheetView: View {
         isLookingUp = true
         Task {
             do {
-                // Search instead of single lookup — shows editions
-                let results = try await GoogleBooksService.searchByTitle("isbn:\(isbn)")
-                if results.count > 1 {
-                    searchQuery = isbn
-                    searchResults = results
-                    showSearchResults = true
-                } else if let result = results.first {
-                    await createCookbook(from: result, isbn: isbn)
-                } else {
-                    lookupFailed = true
-                }
+                let result = try await GoogleBooksService.lookupISBN(isbn)
+                await createCookbook(from: result, isbn: isbn)
             } catch {
                 lookupFailed = true
             }
