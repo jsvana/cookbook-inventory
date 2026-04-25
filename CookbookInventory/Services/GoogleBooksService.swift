@@ -22,7 +22,7 @@ struct BookLookupResult: Sendable {
 }
 
 enum GoogleBooksService {
-    private static let apiKey = "REDACTED_API_KEY"
+    private static let apiKey = Secrets.googleBooksAPIKey
 
     static func lookupISBN(_ isbn: String) async throws -> BookLookupResult {
         let cleaned = isbn.replacingOccurrences(of: "-", with: "")
