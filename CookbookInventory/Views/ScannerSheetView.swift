@@ -245,6 +245,7 @@ struct ScannerSheetView: View {
     // MARK: - Photo Mode (snap cover → OCR → search)
 
     @State private var showCamera = false
+    @State private var photoYearFilter = ""
 
     private var photoContent: some View {
         VStack(spacing: 16) {
@@ -258,11 +259,22 @@ struct ScannerSheetView: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Color("AppTeal"))
 
-            Text("Take a photo of the cover or title page.\nWe'll read the title and search for the book.")
+            Text("Take a photo of the cover or title page.\nWe'll read the title, match the cover, and search.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
+
+            HStack {
+                TextField("Year (optional)", text: $photoYearFilter)
+                    .textFieldStyle(.roundedBorder)
+                    .keyboardType(.numberPad)
+                    .frame(width: 140)
+                Text("Filters results by publication year")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 24)
 
             Button {
                 showCamera = true
@@ -345,9 +357,24 @@ struct ScannerSheetView: View {
             if let title = extractedText, !title.isEmpty {
                 searchQuery = title
                 do {
-                    let results = try await GoogleBooksService.searchByTitle(title)
+                    var results = try await GoogleBooksService.searchByTitle(title)
+
+                    // Filter by year if specified
+                    let yearFilter = photoYearFilter.trimmingCharacters(in: .whitespaces)
+                    if !yearFilter.isEmpty {
+                        results = results.filter { result in
+                            result.publishedDate?.contains(yearFilter) ?? false
+                        }
+                    }
+
+                    // Rank by cover image similarity
+                    results = await rankBySimilarity(results: results, referenceImage: imageData)
+
                     if results.isEmpty {
-                        showError("No results found for \"\(title)\".")
+                        let msg = yearFilter.isEmpty
+                            ? "No results found for \"\(title)\"."
+                            : "No results found for \"\(title)\" published in \(yearFilter)."
+                        showError(msg)
                     } else {
                         searchResults = results
                         showSearchResults = true
@@ -362,6 +389,37 @@ struct ScannerSheetView: View {
         }
     }
 
+    private func rankBySimilarity(results: [BookLookupResult], referenceImage: Data) async -> [BookLookupResult] {
+        guard let refPrint = featurePrint(from: referenceImage) else { return results }
+
+        var scored: [(result: BookLookupResult, score: Float)] = []
+
+        for result in results {
+            var similarity: Float = 0
+            if let coverURL = result.coverImageURL,
+               let (data, _) = try? await URLSession.shared.data(from: coverURL),
+               let coverPrint = featurePrint(from: data) {
+                var distance: Float = 0
+                try? refPrint.computeDistance(&distance, to: coverPrint)
+                // Lower distance = more similar; invert for sorting
+                similarity = 1.0 / (1.0 + distance)
+            }
+            scored.append((result, similarity))
+        }
+
+        return scored.sorted { $0.score > $1.score }.map(\.result)
+    }
+
+    private func featurePrint(from imageData: Data) -> VNFeaturePrintObservation? {
+        guard let uiImage = UIImage(data: imageData),
+              let cgImage = uiImage.cgImage else { return nil }
+
+        let request = VNGenerateImageFeaturePrintRequest()
+        let handler = VNImageRequestHandler(cgImage: cgImage)
+        try? handler.perform([request])
+        return request.results?.first
+    }
+
     private func recognizeText(in imageData: Data) async -> String? {
         guard let uiImage = UIImage(data: imageData),
               let cgImage = uiImage.cgImage else { return nil }
@@ -372,7 +430,6 @@ struct ScannerSheetView: View {
                     continuation.resume(returning: nil)
                     return
                 }
-                // Take the largest text blocks (likely the title)
                 let sorted = observations.sorted { $0.boundingBox.height > $1.boundingBox.height }
                 let topTexts = sorted.prefix(3).compactMap { $0.topCandidates(1).first?.string }
                 let combined = topTexts.joined(separator: " ")
