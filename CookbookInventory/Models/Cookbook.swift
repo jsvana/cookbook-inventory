@@ -13,6 +13,9 @@ final class Cookbook {
     var hasTriedRecipes: Bool
     var dateAdded: Date
     var tags: [String]
+    var publisher: String?
+    var publishedDate: String?
+    var edition: String?
 
     init(
         title: String,
@@ -23,7 +26,10 @@ final class Cookbook {
         location: String? = nil,
         notes: String? = nil,
         hasTriedRecipes: Bool = false,
-        tags: [String] = []
+        tags: [String] = [],
+        publisher: String? = nil,
+        publishedDate: String? = nil,
+        edition: String? = nil
     ) {
         self.title = title
         self.author = author
@@ -35,5 +41,8 @@ final class Cookbook {
         self.hasTriedRecipes = hasTriedRecipes
         self.dateAdded = Date.now
         self.tags = tags
+        self.publisher = publisher
+        self.publishedDate = publishedDate
+        self.edition = edition
     }
 }

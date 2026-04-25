@@ -36,6 +36,18 @@ struct CookbookDetailView: View {
                     get: { cookbook.isbn ?? "" },
                     set: { cookbook.isbn = $0.isEmpty ? nil : $0 }
                 ))
+                TextField("Publisher", text: Binding(
+                    get: { cookbook.publisher ?? "" },
+                    set: { cookbook.publisher = $0.isEmpty ? nil : $0 }
+                ))
+                TextField("Year", text: Binding(
+                    get: { cookbook.publishedDate ?? "" },
+                    set: { cookbook.publishedDate = $0.isEmpty ? nil : $0 }
+                ))
+                TextField("Edition", text: Binding(
+                    get: { cookbook.edition ?? "" },
+                    set: { cookbook.edition = $0.isEmpty ? nil : $0 }
+                ))
             }
 
             Section("Details") {

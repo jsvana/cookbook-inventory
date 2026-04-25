@@ -9,11 +9,13 @@ struct BookLookupResult: Sendable {
     let publishedDate: String?
     let pageCount: Int?
     let isbn: String?
+    let edition: String?
 
     var editionSummary: String? {
         var parts: [String] = []
         if let publisher { parts.append(publisher) }
         if let publishedDate { parts.append(publishedDate) }
+        if let edition { parts.append(edition) }
         if let pageCount { parts.append("\(pageCount) pages") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -84,6 +86,7 @@ enum GoogleBooksService {
             let publisher = volumeInfo["publisher"] as? String
             let publishedDate = volumeInfo["publishedDate"] as? String
             let pageCount = volumeInfo["pageCount"] as? Int
+            let edition = volumeInfo["subtitle"] as? String
 
             // Extract ISBN from industryIdentifiers
             var isbn: String?
@@ -100,7 +103,8 @@ enum GoogleBooksService {
                 publisher: publisher,
                 publishedDate: publishedDate,
                 pageCount: pageCount,
-                isbn: isbn
+                isbn: isbn,
+                edition: edition
             )
         }
     }

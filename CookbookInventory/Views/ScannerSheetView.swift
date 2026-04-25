@@ -412,7 +412,10 @@ struct ScannerSheetView: View {
             coverPhoto: coverData,
             isbn: isbn,
             cuisineType: result.cuisineType,
-            location: lastLocation
+            location: lastLocation,
+            publisher: result.publisher,
+            publishedDate: result.publishedDate,
+            edition: result.edition
         )
         modelContext.insert(cookbook)
         scannedCookbook = cookbook

@@ -33,14 +33,11 @@ struct CookbookRowView: View {
                 }
 
                 HStack(spacing: 4) {
-                    if let cuisine = cookbook.cuisineType {
-                        Text(cuisine)
-                    }
-                    if cookbook.cuisineType != nil && cookbook.location != nil {
-                        Text("·")
-                    }
-                    if let location = cookbook.location {
-                        Text(location)
+                    let parts = [cookbook.cuisineType, cookbook.publishedDate, cookbook.location]
+                        .compactMap { $0 }
+                    ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                        if index > 0 { Text("·") }
+                        Text(part)
                     }
                 }
                 .font(.system(size: 14))
