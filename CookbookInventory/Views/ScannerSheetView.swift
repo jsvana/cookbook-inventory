@@ -18,6 +18,7 @@ struct ScannerSheetView: View {
     @State private var scannedCookbook: Cookbook?
     @State private var showManualEntry = false
     @State private var lookupFailed = false
+    @State private var lookupErrorMessage = ""
     @State private var searchResults: [BookLookupResult] = []
     @State private var showSearchResults = false
     @State private var searchQuery = ""
@@ -62,11 +63,11 @@ struct ScannerSheetView: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .alert("Book Not Found", isPresented: $lookupFailed) {
+            .alert("Lookup Issue", isPresented: $lookupFailed) {
                 Button("Enter Manually") { showManualEntry = true }
                 Button("Try Again") { lookupFailed = false }
             } message: {
-                Text("Couldn't find this book. You can enter the details manually.")
+                Text(lookupErrorMessage)
             }
         }
     }
@@ -293,6 +294,16 @@ struct ScannerSheetView: View {
 
     // MARK: - Actions
 
+    private func showError(_ error: Error) {
+        lookupErrorMessage = error.localizedDescription
+        lookupFailed = true
+    }
+
+    private func showError(_ message: String) {
+        lookupErrorMessage = message
+        lookupFailed = true
+    }
+
     private func handleBarcode(_ isbn: String) {
         isLookingUp = true
         Task {
@@ -300,7 +311,7 @@ struct ScannerSheetView: View {
                 let result = try await GoogleBooksService.lookupISBN(isbn)
                 await createCookbook(from: result, isbn: isbn)
             } catch {
-                lookupFailed = true
+                showError(error)
             }
             isLookingUp = false
         }
@@ -315,13 +326,13 @@ struct ScannerSheetView: View {
             do {
                 let results = try await GoogleBooksService.searchByTitle(query)
                 if results.isEmpty {
-                    lookupFailed = true
+                    showError("No results found for \"\(query)\".")
                 } else {
                     searchResults = results
                     showSearchResults = true
                 }
             } catch {
-                lookupFailed = true
+                showError(error)
             }
             isLookingUp = false
         }
@@ -336,16 +347,16 @@ struct ScannerSheetView: View {
                 do {
                     let results = try await GoogleBooksService.searchByTitle(title)
                     if results.isEmpty {
-                        lookupFailed = true
+                        showError("No results found for \"\(title)\".")
                     } else {
                         searchResults = results
                         showSearchResults = true
                     }
                 } catch {
-                    lookupFailed = true
+                    showError(error)
                 }
             } else {
-                lookupFailed = true
+                showError("Couldn't read any text from the photo.")
             }
             isLookingUp = false
         }

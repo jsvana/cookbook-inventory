@@ -21,17 +21,28 @@ struct BookLookupResult: Sendable {
 
 enum GoogleBooksService {
     static func lookupISBN(_ isbn: String) async throws -> BookLookupResult {
-        let query = isbn.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? isbn
-        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=isbn:\(query)")!
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let cleaned = isbn.replacingOccurrences(of: "-", with: "")
+        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=isbn:\(cleaned)")!
+        let (data, response) = try await URLSession.shared.data(from: url)
+        try checkHTTPResponse(response)
         return try parseResponse(data)
     }
 
     static func searchByTitle(_ title: String) async throws -> [BookLookupResult] {
         let query = title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? title
         let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(query)&maxResults=10")!
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await URLSession.shared.data(from: url)
+        try checkHTTPResponse(response)
         return try parseSearchResults(data)
+    }
+
+    private static func checkHTTPResponse(_ response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse else { return }
+        if http.statusCode == 429 {
+            throw LookupError.rateLimited
+        } else if http.statusCode >= 400 {
+            throw LookupError.serverError(http.statusCode)
+        }
     }
 
     static func parseResponse(_ data: Data) throws -> BookLookupResult {
@@ -97,7 +108,17 @@ enum GoogleBooksService {
         return ImageUtils.downsizedJPEGData(from: data)
     }
 
-    enum LookupError: Error {
+    enum LookupError: Error, LocalizedError {
         case notFound
+        case rateLimited
+        case serverError(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .notFound: "No results found for this book."
+            case .rateLimited: "Too many lookups. Please wait a moment and try again."
+            case .serverError(let code): "Server error (\(code)). Please try again."
+            }
+        }
     }
 }
