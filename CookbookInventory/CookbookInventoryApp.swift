@@ -5,7 +5,7 @@ import SwiftData
 struct CookbookInventoryApp: App {
     var body: some Scene {
         WindowGroup {
-            Text("Cookbook Inventory")
+            InventoryListView()
         }
         .modelContainer(for: Cookbook.self)
     }

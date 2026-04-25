@@ -8,10 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		3CA6333514BF601E0B4E19A3 /* OpenLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE2D92CD043CC20C4D5DC72 /* OpenLibraryService.swift */; };
+		488087C4C1FA772D0C60FEDE /* CookbookGridItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49E3ECB1F23AC40E2F0A6CD9 /* CookbookGridItemView.swift */; };
+		7FE7F731F106A8A73DC17892 /* CookbookRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A74B2E87114404CB6623AA /* CookbookRowView.swift */; };
 		8569489FB181A0927229264A /* CookbookInventoryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D49BB3BFC018F49A29492F /* CookbookInventoryApp.swift */; };
 		8AA66E4334E786B8606144D1 /* CookbookInventoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB7266F847BDCF7D5BA7B95 /* CookbookInventoryTests.swift */; };
 		99C017B45D26EDC3FC629CE4 /* OpenLibraryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFFC4E212B0EF132AB1715D /* OpenLibraryServiceTests.swift */; };
+		A959AC6BC92A29D3E571CF02 /* InventoryListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F4168B76BDA172DFC9338E /* InventoryListView.swift */; };
 		B374417D289CC56202316D62 /* Cookbook.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C590E55CAD77E552616C27 /* Cookbook.swift */; };
+		D081C4FEBC164C0E91DE9413 /* CookbookDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B34D5BC6901F13C8D7CD6C /* CookbookDetailView.swift */; };
 		EA12A0DD71B79BBD8CE047A8 /* ImageUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13CD42498E4FDB44AAA587A5 /* ImageUtils.swift */; };
 /* End PBXBuildFile section */
 
@@ -26,8 +30,12 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		12F4168B76BDA172DFC9338E /* InventoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryListView.swift; sourceTree = "<group>"; };
 		13CD42498E4FDB44AAA587A5 /* ImageUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageUtils.swift; sourceTree = "<group>"; };
 		476C20967620212AD3ABC9D3 /* CookbookInventoryTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CookbookInventoryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		49E3ECB1F23AC40E2F0A6CD9 /* CookbookGridItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookbookGridItemView.swift; sourceTree = "<group>"; };
+		52A74B2E87114404CB6623AA /* CookbookRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookbookRowView.swift; sourceTree = "<group>"; };
+		58B34D5BC6901F13C8D7CD6C /* CookbookDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookbookDetailView.swift; sourceTree = "<group>"; };
 		86BA8A0F1B10944ACBFF37CB /* CookbookInventory.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CookbookInventory.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACE2D92CD043CC20C4D5DC72 /* OpenLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenLibraryService.swift; sourceTree = "<group>"; };
 		B7C590E55CAD77E552616C27 /* Cookbook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cookbook.swift; sourceTree = "<group>"; };
@@ -44,6 +52,7 @@
 				FE45E86C100521F63D57AF71 /* Models */,
 				CF983B2421F46BE1B6FD0A52 /* Services */,
 				E4B0697D9B6F655988975502 /* Utilities */,
+				B9D6F6817B858F0C281F0E19 /* Views */,
 			);
 			path = CookbookInventory;
 			sourceTree = "<group>";
@@ -55,6 +64,17 @@
 				BDFFC4E212B0EF132AB1715D /* OpenLibraryServiceTests.swift */,
 			);
 			path = CookbookInventoryTests;
+			sourceTree = "<group>";
+		};
+		B9D6F6817B858F0C281F0E19 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				58B34D5BC6901F13C8D7CD6C /* CookbookDetailView.swift */,
+				49E3ECB1F23AC40E2F0A6CD9 /* CookbookGridItemView.swift */,
+				52A74B2E87114404CB6623AA /* CookbookRowView.swift */,
+				12F4168B76BDA172DFC9338E /* InventoryListView.swift */,
+			);
+			path = Views;
 			sourceTree = "<group>";
 		};
 		CF983B2421F46BE1B6FD0A52 /* Services */ = {
@@ -177,8 +197,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				B374417D289CC56202316D62 /* Cookbook.swift in Sources */,
+				D081C4FEBC164C0E91DE9413 /* CookbookDetailView.swift in Sources */,
+				488087C4C1FA772D0C60FEDE /* CookbookGridItemView.swift in Sources */,
 				8569489FB181A0927229264A /* CookbookInventoryApp.swift in Sources */,
+				7FE7F731F106A8A73DC17892 /* CookbookRowView.swift in Sources */,
 				EA12A0DD71B79BBD8CE047A8 /* ImageUtils.swift in Sources */,
+				A959AC6BC92A29D3E571CF02 /* InventoryListView.swift in Sources */,
 				3CA6333514BF601E0B4E19A3 /* OpenLibraryService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
