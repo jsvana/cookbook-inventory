@@ -44,26 +44,19 @@ struct InventoryListView: View {
             .searchable(text: $searchText, prompt: "Search title, author, cuisine...")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        preferGrid.toggle()
-                    } label: {
-                        Image(systemName: preferGrid ? "list.bullet" : "square.grid.2x2")
+                    HStack(spacing: 12) {
+                        Button {
+                            preferGrid.toggle()
+                        } label: {
+                            Image(systemName: preferGrid ? "list.bullet" : "square.grid.2x2")
+                        }
+                        Button {
+                            showScanner = true
+                        } label: {
+                            Image(systemName: "plus")
+                        }
                     }
                 }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    showScanner = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 56, height: 56)
-                        .background(Color.accentColor)
-                        .clipShape(Circle())
-                        .shadow(color: .accentColor.opacity(0.4), radius: 8, y: 4)
-                }
-                .padding(24)
             }
             .navigationDestination(for: Cookbook.self) { cookbook in
                 CookbookDetailView(cookbook: cookbook)
