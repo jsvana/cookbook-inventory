@@ -33,22 +33,25 @@ struct ScannerView: UIViewControllerRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onBarcodeFound: onBarcodeFound, onTextFound: onTextFound)
+        Coordinator(scanMode: scanMode, onBarcodeFound: onBarcodeFound, onTextFound: onTextFound)
     }
 
     @MainActor
     class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let scanMode: ScanMode
         let onBarcodeFound: @Sendable (String) -> Void
         let onTextFound: @Sendable (String) -> Void
         private var hasReported = false
 
-        init(onBarcodeFound: @escaping @Sendable (String) -> Void, onTextFound: @escaping @Sendable (String) -> Void) {
+        init(scanMode: ScanMode, onBarcodeFound: @escaping @Sendable (String) -> Void, onTextFound: @escaping @Sendable (String) -> Void) {
+            self.scanMode = scanMode
             self.onBarcodeFound = onBarcodeFound
             self.onTextFound = onTextFound
         }
 
         func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
-            guard !hasReported else { return }
+            // In barcode mode, auto-report the first barcode found
+            guard scanMode == .barcode, !hasReported else { return }
 
             for item in addedItems {
                 switch item {
@@ -58,13 +61,22 @@ struct ScannerView: UIViewControllerRepresentable {
                         onBarcodeFound(value)
                         return
                     }
-                case .text(let text):
-                    hasReported = true
-                    onTextFound(text.transcript)
-                    return
-                @unknown default:
+                default:
                     break
                 }
+            }
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
+            // In text mode, user taps on recognized text to select it
+            guard scanMode == .text, !hasReported else { return }
+
+            switch item {
+            case .text(let text):
+                hasReported = true
+                onTextFound(text.transcript)
+            default:
+                break
             }
         }
     }

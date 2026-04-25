@@ -10,6 +10,9 @@ struct ScannerSheetView: View {
     @State private var scannedCookbook: Cookbook?
     @State private var showManualEntry = false
     @State private var lookupFailed = false
+    @State private var searchResults: [BookLookupResult] = []
+    @State private var showSearchResults = false
+    @State private var searchQuery = ""
 
     var body: some View {
         NavigationStack {
@@ -31,6 +34,8 @@ struct ScannerSheetView: View {
                             modelContext.insert(cookbook)
                             scannedCookbook = cookbook
                         }
+                } else if showSearchResults {
+                    searchResultsView
                 } else if isLookingUp {
                     ProgressView("Looking up book...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,18 +43,64 @@ struct ScannerSheetView: View {
                     scannerContent
                 }
             }
-            .navigationTitle(scannedCookbook != nil ? "Confirm Details" : "Scan Cookbook")
+            .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .alert("Lookup Failed", isPresented: $lookupFailed) {
+            .alert("Book Not Found", isPresented: $lookupFailed) {
                 Button("Enter Manually") { showManualEntry = true }
                 Button("Try Again") { lookupFailed = false }
             } message: {
-                Text("Couldn't find this book online. You can enter the details manually.")
+                Text("Couldn't find this book. You can enter the details manually.")
+            }
+        }
+    }
+
+    private var navigationTitle: String {
+        if scannedCookbook != nil { return "Confirm Details" }
+        if showSearchResults { return "Select Book" }
+        return "Scan Cookbook"
+    }
+
+    private var searchResultsView: some View {
+        List {
+            Section {
+                Text("Results for \"\(searchQuery)\"")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            ForEach(Array(searchResults.enumerated()), id: \.offset) { _, result in
+                Button {
+                    selectSearchResult(result)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(result.title)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        if let author = result.author {
+                            Text(author)
+                                .font(.system(size: 15))
+                                .foregroundStyle(.secondary)
+                        }
+                        if let cuisine = result.cuisineType {
+                            Text(cuisine)
+                                .font(.system(size: 13))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            Section {
+                Button("Enter Manually Instead") {
+                    showSearchResults = false
+                    showManualEntry = true
+                }
             }
         }
     }
@@ -57,20 +108,32 @@ struct ScannerSheetView: View {
     private var scannerContent: some View {
         VStack(spacing: 0) {
             if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                ScannerView(
-                    scanMode: scanMode,
-                    onBarcodeFound: { isbn in
-                        Task { @MainActor in
-                            handleBarcode(isbn)
+                ZStack(alignment: .bottom) {
+                    ScannerView(
+                        scanMode: scanMode,
+                        onBarcodeFound: { isbn in
+                            Task { @MainActor in
+                                handleBarcode(isbn)
+                            }
+                        },
+                        onTextFound: { text in
+                            Task { @MainActor in
+                                handleOCRText(text)
+                            }
                         }
-                    },
-                    onTextFound: { text in
-                        Task { @MainActor in
-                            handleOCRText(text)
-                        }
+                    )
+                    .id(scanMode)
+
+                    if scanMode == .text {
+                        Text("Tap on the book title to select it")
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Capsule())
+                            .padding(.bottom, 12)
                     }
-                )
-                .id(scanMode)
+                }
             } else {
                 ContentUnavailableView(
                     "Camera Not Available",
@@ -100,14 +163,18 @@ struct ScannerSheetView: View {
         isLookingUp = true
         Task {
             do {
-                let result = try await OpenLibraryService.lookupISBN(isbn)
-                let coverData = await OpenLibraryService.fetchCoverImage(isbn: isbn)
+                let result = try await GoogleBooksService.lookupISBN(isbn)
+                var coverData: Data?
+                if let coverURL = result.coverImageURL {
+                    coverData = await GoogleBooksService.fetchCoverImage(from: coverURL)
+                }
 
                 let cookbook = Cookbook(
                     title: result.title,
                     author: result.author,
                     coverPhoto: coverData,
-                    isbn: isbn
+                    isbn: isbn,
+                    cuisineType: result.cuisineType
                 )
                 modelContext.insert(cookbook)
                 scannedCookbook = cookbook
@@ -119,9 +186,44 @@ struct ScannerSheetView: View {
     }
 
     private func handleOCRText(_ text: String) {
-        let cookbook = Cookbook(title: text.trimmingCharacters(in: .whitespacesAndNewlines))
-        modelContext.insert(cookbook)
-        scannedCookbook = cookbook
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        searchQuery = query
+        isLookingUp = true
+        Task {
+            do {
+                let results = try await GoogleBooksService.searchByTitle(query)
+                if results.isEmpty {
+                    lookupFailed = true
+                } else {
+                    searchResults = results
+                    showSearchResults = true
+                }
+            } catch {
+                lookupFailed = true
+            }
+            isLookingUp = false
+        }
     }
 
+    private func selectSearchResult(_ result: BookLookupResult) {
+        isLookingUp = true
+        showSearchResults = false
+        Task {
+            var coverData: Data?
+            if let coverURL = result.coverImageURL {
+                coverData = await GoogleBooksService.fetchCoverImage(from: coverURL)
+            }
+
+            let cookbook = Cookbook(
+                title: result.title,
+                author: result.author,
+                coverPhoto: coverData,
+                cuisineType: result.cuisineType
+            )
+            modelContext.insert(cookbook)
+            scannedCookbook = cookbook
+            isLookingUp = false
+        }
+    }
 }
