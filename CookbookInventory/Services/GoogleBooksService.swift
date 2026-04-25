@@ -5,6 +5,18 @@ struct BookLookupResult: Sendable {
     let author: String?
     let cuisineType: String?
     let coverImageURL: URL?
+    let publisher: String?
+    let publishedDate: String?
+    let pageCount: Int?
+    let isbn: String?
+
+    var editionSummary: String? {
+        var parts: [String] = []
+        if let publisher { parts.append(publisher) }
+        if let publishedDate { parts.append(publishedDate) }
+        if let pageCount { parts.append("\(pageCount) pages") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 }
 
 enum GoogleBooksService {
@@ -17,7 +29,7 @@ enum GoogleBooksService {
 
     static func searchByTitle(_ title: String) async throws -> [BookLookupResult] {
         let query = title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? title
-        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(query)&maxResults=5")!
+        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(query)&maxResults=10")!
         let (data, _) = try await URLSession.shared.data(from: url)
         return try parseSearchResults(data)
     }
@@ -52,16 +64,30 @@ enum GoogleBooksService {
             var coverURL: URL?
             if let imageLinks = volumeInfo["imageLinks"] as? [String: String],
                let thumbnail = imageLinks["thumbnail"] {
-                // Google Books returns http URLs; upgrade to https
                 let secure = thumbnail.replacingOccurrences(of: "http://", with: "https://")
                 coverURL = URL(string: secure)
+            }
+
+            let publisher = volumeInfo["publisher"] as? String
+            let publishedDate = volumeInfo["publishedDate"] as? String
+            let pageCount = volumeInfo["pageCount"] as? Int
+
+            // Extract ISBN from industryIdentifiers
+            var isbn: String?
+            if let identifiers = volumeInfo["industryIdentifiers"] as? [[String: String]] {
+                isbn = identifiers.first(where: { $0["type"] == "ISBN_13" })?["identifier"]
+                    ?? identifiers.first(where: { $0["type"] == "ISBN_10" })?["identifier"]
             }
 
             return BookLookupResult(
                 title: title,
                 author: author,
                 cuisineType: cuisineType,
-                coverImageURL: coverURL
+                coverImageURL: coverURL,
+                publisher: publisher,
+                publishedDate: publishedDate,
+                pageCount: pageCount,
+                isbn: isbn
             )
         }
     }

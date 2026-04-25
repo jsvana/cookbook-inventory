@@ -1,11 +1,18 @@
 import SwiftUI
 import SwiftData
 import VisionKit
+import Vision
+
+enum AddMode: Hashable {
+    case barcode
+    case search
+    case photo
+}
 
 struct ScannerSheetView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @State private var scanMode: ScannerView.ScanMode = .barcode
+    @State private var addMode: AddMode = .barcode
     @State private var isLookingUp = false
     @State private var scannedCookbook: Cookbook?
     @State private var showManualEntry = false
@@ -13,6 +20,7 @@ struct ScannerSheetView: View {
     @State private var searchResults: [BookLookupResult] = []
     @State private var showSearchResults = false
     @State private var searchQuery = ""
+    @State private var capturedPhoto: Data?
 
     var body: some View {
         NavigationStack {
@@ -40,7 +48,7 @@ struct ScannerSheetView: View {
                     ProgressView("Looking up book...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    scannerContent
+                    mainContent
                 }
             }
             .navigationTitle(navigationTitle)
@@ -61,9 +69,11 @@ struct ScannerSheetView: View {
 
     private var navigationTitle: String {
         if scannedCookbook != nil { return "Confirm Details" }
-        if showSearchResults { return "Select Book" }
-        return "Scan Cookbook"
+        if showSearchResults { return "Select Edition" }
+        return "Add Cookbook"
     }
+
+    // MARK: - Search Results (with edition info)
 
     private var searchResultsView: some View {
         List {
@@ -77,19 +87,35 @@ struct ScannerSheetView: View {
                 Button {
                     selectSearchResult(result)
                 } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(result.title)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(.primary)
-                        if let author = result.author {
-                            Text(author)
-                                .font(.system(size: 15))
-                                .foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        // Thumbnail
+                        if result.coverImageURL != nil {
+                            AsyncImage(url: result.coverImageURL) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: {
+                                Rectangle().fill(Color("AppBlush"))
+                            }
+                            .frame(width: 50, height: 70)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
                         }
-                        if let cuisine = result.cuisineType {
-                            Text(cuisine)
-                                .font(.system(size: 13))
-                                .foregroundStyle(.tertiary)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(result.title)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(2)
+                            if let author = result.author {
+                                Text(author)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            if let edition = result.editionSummary {
+                                Text(edition)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.tertiary)
+                                    .lineLimit(1)
+                            }
                         }
                     }
                     .padding(.vertical, 4)
@@ -105,35 +131,55 @@ struct ScannerSheetView: View {
         }
     }
 
-    private var scannerContent: some View {
-        VStack(spacing: 0) {
-            if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                ZStack(alignment: .bottom) {
-                    ScannerView(
-                        scanMode: scanMode,
-                        onBarcodeFound: { isbn in
-                            Task { @MainActor in
-                                handleBarcode(isbn)
-                            }
-                        },
-                        onTextFound: { text in
-                            Task { @MainActor in
-                                handleOCRText(text)
-                            }
-                        }
-                    )
-                    .id(scanMode)
+    // MARK: - Main Content (mode switcher)
 
-                    if scanMode == .text {
-                        Text("Tap on the book title to select it")
-                            .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Capsule())
-                            .padding(.bottom, 12)
-                    }
+    private var mainContent: some View {
+        VStack(spacing: 0) {
+            // Mode-specific content
+            Group {
+                switch addMode {
+                case .barcode:
+                    barcodeContent
+                case .search:
+                    searchContent
+                case .photo:
+                    photoContent
                 }
+            }
+            .frame(maxHeight: .infinity)
+
+            // Mode picker + manual entry
+            VStack(spacing: 12) {
+                Picker("Add Mode", selection: $addMode) {
+                    Text("Barcode").tag(AddMode.barcode)
+                    Text("Search").tag(AddMode.search)
+                    Text("Photo").tag(AddMode.photo)
+                }
+                .pickerStyle(.segmented)
+
+                Button("Enter manually") {
+                    showManualEntry = true
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .padding()
+            .background(Color(.systemBackground))
+        }
+    }
+
+    // MARK: - Barcode Mode
+
+    private var barcodeContent: some View {
+        Group {
+            if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                ScannerView(
+                    scanMode: .barcode,
+                    onBarcodeFound: { isbn in
+                        Task { @MainActor in handleBarcode(isbn) }
+                    },
+                    onTextFound: { _ in }
+                )
             } else {
                 ContentUnavailableView(
                     "Camera Not Available",
@@ -141,43 +187,123 @@ struct ScannerSheetView: View {
                     description: Text("This device doesn't support scanning.")
                 )
             }
-
-            VStack(spacing: 12) {
-                Picker("Scan Mode", selection: $scanMode) {
-                    Text("Barcode").tag(ScannerView.ScanMode.barcode)
-                    Text("Text (OCR)").tag(ScannerView.ScanMode.text)
-                }
-                .pickerStyle(.segmented)
-
-                Button("Type it in") {
-                    showManualEntry = true
-                }
-                .font(.headline)
-            }
-            .padding()
-            .background(Color(.systemBackground))
         }
     }
+
+    // MARK: - Search Mode
+
+    @State private var searchFieldText = ""
+
+    private var searchContent: some View {
+        VStack(spacing: 16) {
+            Spacer()
+
+            Image(systemName: "text.magnifyingglass")
+                .font(.system(size: 48))
+                .foregroundStyle(Color("AppSteelBlue"))
+
+            Text("Search by Title")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color("AppTeal"))
+
+            Text("Type the book title and we'll find it for you")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+
+            HStack {
+                TextField("e.g. Joy of Cooking", text: $searchFieldText)
+                    .textFieldStyle(.roundedBorder)
+                    .submitLabel(.search)
+                    .onSubmit { performTitleSearch(searchFieldText) }
+
+                Button {
+                    performTitleSearch(searchFieldText)
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 36)
+                        .background(Color("AppTeal"))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+                .disabled(searchFieldText.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding(.horizontal, 24)
+
+            Spacer()
+            Spacer()
+        }
+    }
+
+    // MARK: - Photo Mode (snap cover → OCR → search)
+
+    @State private var showCamera = false
+
+    private var photoContent: some View {
+        VStack(spacing: 16) {
+            Spacer()
+
+            Image(systemName: "camera.viewfinder")
+                .font(.system(size: 48))
+                .foregroundStyle(Color("AppSteelBlue"))
+
+            Text("Snap the Cover")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color("AppTeal"))
+
+            Text("Take a photo of the cover or title page.\nWe'll read the title and search for the book.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+
+            Button {
+                showCamera = true
+            } label: {
+                Label("Take Photo", systemImage: "camera.fill")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 12)
+                    .background(Color("AppTeal"))
+                    .clipShape(Capsule())
+            }
+
+            Spacer()
+            Spacer()
+        }
+        .sheet(isPresented: $showCamera) {
+            CameraCapture { imageData in
+                Task { @MainActor in
+                    showCamera = false
+                    if let imageData {
+                        capturedPhoto = imageData
+                        processPhoto(imageData)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Actions
 
     private func handleBarcode(_ isbn: String) {
         isLookingUp = true
         Task {
             do {
-                let result = try await GoogleBooksService.lookupISBN(isbn)
-                var coverData: Data?
-                if let coverURL = result.coverImageURL {
-                    coverData = await GoogleBooksService.fetchCoverImage(from: coverURL)
+                // Search instead of single lookup — shows editions
+                let results = try await GoogleBooksService.searchByTitle("isbn:\(isbn)")
+                if results.count > 1 {
+                    searchQuery = isbn
+                    searchResults = results
+                    showSearchResults = true
+                } else if let result = results.first {
+                    await createCookbook(from: result, isbn: isbn)
+                } else {
+                    lookupFailed = true
                 }
-
-                let cookbook = Cookbook(
-                    title: result.title,
-                    author: result.author,
-                    coverPhoto: coverData,
-                    isbn: isbn,
-                    cuisineType: result.cuisineType
-                )
-                modelContext.insert(cookbook)
-                scannedCookbook = cookbook
             } catch {
                 lookupFailed = true
             }
@@ -185,7 +311,7 @@ struct ScannerSheetView: View {
         }
     }
 
-    private func handleOCRText(_ text: String) {
+    private func performTitleSearch(_ text: String) {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
         searchQuery = query
@@ -206,24 +332,80 @@ struct ScannerSheetView: View {
         }
     }
 
+    private func processPhoto(_ imageData: Data) {
+        isLookingUp = true
+        Task {
+            let extractedText = await recognizeText(in: imageData)
+            if let title = extractedText, !title.isEmpty {
+                searchQuery = title
+                do {
+                    let results = try await GoogleBooksService.searchByTitle(title)
+                    if results.isEmpty {
+                        lookupFailed = true
+                    } else {
+                        searchResults = results
+                        showSearchResults = true
+                    }
+                } catch {
+                    lookupFailed = true
+                }
+            } else {
+                lookupFailed = true
+            }
+            isLookingUp = false
+        }
+    }
+
+    private func recognizeText(in imageData: Data) async -> String? {
+        guard let uiImage = UIImage(data: imageData),
+              let cgImage = uiImage.cgImage else { return nil }
+
+        return await withCheckedContinuation { continuation in
+            let request = VNRecognizeTextRequest { request, _ in
+                guard let observations = request.results as? [VNRecognizedTextObservation] else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                // Take the largest text blocks (likely the title)
+                let sorted = observations.sorted { $0.boundingBox.height > $1.boundingBox.height }
+                let topTexts = sorted.prefix(3).compactMap { $0.topCandidates(1).first?.string }
+                let combined = topTexts.joined(separator: " ")
+                continuation.resume(returning: combined.isEmpty ? nil : combined)
+            }
+            request.recognitionLevel = .accurate
+
+            let handler = VNImageRequestHandler(cgImage: cgImage)
+            try? handler.perform([request])
+        }
+    }
+
     private func selectSearchResult(_ result: BookLookupResult) {
         isLookingUp = true
         showSearchResults = false
         Task {
-            var coverData: Data?
-            if let coverURL = result.coverImageURL {
-                coverData = await GoogleBooksService.fetchCoverImage(from: coverURL)
-            }
-
-            let cookbook = Cookbook(
-                title: result.title,
-                author: result.author,
-                coverPhoto: coverData,
-                cuisineType: result.cuisineType
-            )
-            modelContext.insert(cookbook)
-            scannedCookbook = cookbook
+            await createCookbook(from: result, isbn: result.isbn)
             isLookingUp = false
         }
+    }
+
+    private func createCookbook(from result: BookLookupResult, isbn: String?) async {
+        var coverData: Data?
+        if let coverURL = result.coverImageURL {
+            coverData = await GoogleBooksService.fetchCoverImage(from: coverURL)
+        }
+        // If we captured a photo and there's no API cover, use the captured photo
+        if coverData == nil, let capturedPhoto {
+            coverData = ImageUtils.downsizedJPEGData(from: capturedPhoto)
+        }
+
+        let cookbook = Cookbook(
+            title: result.title,
+            author: result.author,
+            coverPhoto: coverData,
+            isbn: isbn,
+            cuisineType: result.cuisineType
+        )
+        modelContext.insert(cookbook)
+        scannedCookbook = cookbook
     }
 }
