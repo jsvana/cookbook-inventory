@@ -13,6 +13,7 @@ targets:
       - CookbookInventory
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jsvana.mycookbooks
         DEVELOPMENT_TEAM: "7UE4RDLUSX"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSCameraUsageDescription: "CookbookInventory uses the camera to scan book barcodes and covers."
