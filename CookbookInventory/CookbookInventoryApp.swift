@@ -7,5 +7,6 @@ struct CookbookInventoryApp: App {
         WindowGroup {
             Text("Cookbook Inventory")
         }
+        .modelContainer(for: Cookbook.self)
     }
 }
