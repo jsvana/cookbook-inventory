@@ -12,6 +12,7 @@ enum AddMode: Hashable {
 struct ScannerSheetView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Cookbook.dateAdded, order: .reverse) private var recentCookbooks: [Cookbook]
     @State private var addMode: AddMode = .barcode
     @State private var isLookingUp = false
     @State private var scannedCookbook: Cookbook?
@@ -38,7 +39,10 @@ struct ScannerSheetView: View {
                 } else if showManualEntry {
                     ProgressView()
                         .onAppear {
-                            let cookbook = Cookbook(title: "")
+                            let cookbook = Cookbook(
+                                title: "",
+                                location: recentCookbooks.first?.location
+                            )
                             modelContext.insert(cookbook)
                             scannedCookbook = cookbook
                         }
@@ -398,12 +402,15 @@ struct ScannerSheetView: View {
             coverData = ImageUtils.downsizedJPEGData(from: capturedPhoto)
         }
 
+        let lastLocation = recentCookbooks.first?.location
+
         let cookbook = Cookbook(
             title: result.title,
             author: result.author,
             coverPhoto: coverData,
             isbn: isbn,
-            cuisineType: result.cuisineType
+            cuisineType: result.cuisineType,
+            location: lastLocation
         )
         modelContext.insert(cookbook)
         scannedCookbook = cookbook

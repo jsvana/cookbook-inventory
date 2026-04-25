@@ -5,6 +5,11 @@ struct CookbookDetailView: View {
     @Bindable var cookbook: Cookbook
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Cookbook.dateAdded) private var allCookbooks: [Cookbook]
+
+    private var knownLocations: [String] {
+        Array(Set(allCookbooks.compactMap(\.location))).sorted()
+    }
 
     var body: some View {
         Form {
@@ -42,6 +47,23 @@ struct CookbookDetailView: View {
                     get: { cookbook.location ?? "" },
                     set: { cookbook.location = $0.isEmpty ? nil : $0 }
                 ))
+                if !knownLocations.isEmpty && cookbook.location == nil {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(knownLocations, id: \.self) { loc in
+                                Button(loc) {
+                                    cookbook.location = loc
+                                }
+                                .font(.caption)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Color("AppBlush"))
+                                .foregroundStyle(Color("AppTeal"))
+                                .clipShape(Capsule())
+                            }
+                        }
+                    }
+                }
                 Toggle("Tried Recipes", isOn: $cookbook.hasTriedRecipes)
             }
 
