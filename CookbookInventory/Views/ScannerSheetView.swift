@@ -80,15 +80,33 @@ struct ScannerSheetView: View {
 
     // MARK: - Search Results (with edition info)
 
+    @State private var yearFilter = ""
+
+    private var filteredSearchResults: [BookLookupResult] {
+        let year = yearFilter.trimmingCharacters(in: .whitespaces)
+        guard !year.isEmpty else { return searchResults }
+        return searchResults.filter { $0.publishedDate?.contains(year) ?? false }
+    }
+
     private var searchResultsView: some View {
         List {
             Section {
                 Text("Results for \"\(searchQuery)\"")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                HStack {
+                    TextField("Filter by year", text: $yearFilter)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.numberPad)
+                        .frame(width: 140)
+                    if !yearFilter.isEmpty {
+                        Button("Clear") { yearFilter = "" }
+                            .font(.caption)
+                    }
+                }
             }
 
-            ForEach(Array(searchResults.enumerated()), id: \.offset) { _, result in
+            ForEach(Array(filteredSearchResults.enumerated()), id: \.offset) { _, result in
                 Button {
                     selectSearchResult(result)
                 } label: {
@@ -245,7 +263,6 @@ struct ScannerSheetView: View {
     // MARK: - Photo Mode (snap cover → OCR → search)
 
     @State private var showCamera = false
-    @State private var photoYearFilter = ""
 
     private var photoContent: some View {
         VStack(spacing: 16) {
@@ -264,17 +281,6 @@ struct ScannerSheetView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
-
-            HStack {
-                TextField("Year (optional)", text: $photoYearFilter)
-                    .textFieldStyle(.roundedBorder)
-                    .keyboardType(.numberPad)
-                    .frame(width: 140)
-                Text("Filters results by publication year")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 24)
 
             Button {
                 showCamera = true
@@ -359,22 +365,11 @@ struct ScannerSheetView: View {
                 do {
                     var results = try await GoogleBooksService.searchByTitle(title)
 
-                    // Filter by year if specified
-                    let yearFilter = photoYearFilter.trimmingCharacters(in: .whitespaces)
-                    if !yearFilter.isEmpty {
-                        results = results.filter { result in
-                            result.publishedDate?.contains(yearFilter) ?? false
-                        }
-                    }
-
                     // Rank by cover image similarity
                     results = await rankBySimilarity(results: results, referenceImage: imageData)
 
                     if results.isEmpty {
-                        let msg = yearFilter.isEmpty
-                            ? "No results found for \"\(title)\"."
-                            : "No results found for \"\(title)\" published in \(yearFilter)."
-                        showError(msg)
+                        showError("No results found for \"\(title)\".")
                     } else {
                         searchResults = results
                         showSearchResults = true
