@@ -65,6 +65,9 @@ struct InventoryListView: View {
                 }
                 .padding(24)
             }
+            .navigationDestination(for: Cookbook.self) { cookbook in
+                CookbookDetailView(cookbook: cookbook)
+            }
             .sheet(isPresented: $showScanner) {
                 ScannerSheetView()
             }
@@ -105,9 +108,6 @@ struct InventoryListView: View {
             }
         }
         .listStyle(.plain)
-        .navigationDestination(for: Cookbook.self) { cookbook in
-            CookbookDetailView(cookbook: cookbook)
-        }
     }
 
     private var gridView: some View {
@@ -121,9 +121,6 @@ struct InventoryListView: View {
                 }
             }
             .padding(.horizontal)
-        }
-        .navigationDestination(for: Cookbook.self) { cookbook in
-            CookbookDetailView(cookbook: cookbook)
         }
     }
 }

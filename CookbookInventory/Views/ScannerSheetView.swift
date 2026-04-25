@@ -25,16 +25,11 @@ struct ScannerSheetView: View {
                             }
                         }
                 } else if showManualEntry {
-                    let cookbook = makeNewCookbook()
-                    CookbookDetailView(cookbook: cookbook)
-                        .onAppear { scannedCookbook = cookbook }
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Save") {
-                                    try? modelContext.save()
-                                    dismiss()
-                                }
-                            }
+                    ProgressView()
+                        .onAppear {
+                            let cookbook = Cookbook(title: "")
+                            modelContext.insert(cookbook)
+                            scannedCookbook = cookbook
                         }
                 } else if isLookingUp {
                     ProgressView("Looking up book...")
@@ -75,6 +70,7 @@ struct ScannerSheetView: View {
                         }
                     }
                 )
+                .id(scanMode)
             } else {
                 ContentUnavailableView(
                     "Camera Not Available",
@@ -128,9 +124,4 @@ struct ScannerSheetView: View {
         scannedCookbook = cookbook
     }
 
-    private func makeNewCookbook() -> Cookbook {
-        let cookbook = Cookbook(title: "")
-        modelContext.insert(cookbook)
-        return cookbook
-    }
 }
