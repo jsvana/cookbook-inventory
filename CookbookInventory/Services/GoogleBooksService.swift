@@ -20,9 +20,11 @@ struct BookLookupResult: Sendable {
 }
 
 enum GoogleBooksService {
+    private static let apiKey = "REDACTED_API_KEY"
+
     static func lookupISBN(_ isbn: String) async throws -> BookLookupResult {
         let cleaned = isbn.replacingOccurrences(of: "-", with: "")
-        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=isbn:\(cleaned)")!
+        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=isbn:\(cleaned)&key=\(apiKey)")!
         let (data, response) = try await URLSession.shared.data(from: url)
         try checkHTTPResponse(response)
         return try parseResponse(data)
@@ -30,7 +32,7 @@ enum GoogleBooksService {
 
     static func searchByTitle(_ title: String) async throws -> [BookLookupResult] {
         let query = title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? title
-        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(query)&maxResults=10")!
+        let url = URL(string: "https://www.googleapis.com/books/v1/volumes?q=\(query)&maxResults=10&key=\(apiKey)")!
         let (data, response) = try await URLSession.shared.data(from: url)
         try checkHTTPResponse(response)
         return try parseSearchResults(data)
